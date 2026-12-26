@@ -6,14 +6,20 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest, name: Windows }
-          - { os: macos-latest, name: Mac }
+          - { os: windows-2022, name: Windows }
+          - { os: macos-15, name: Mac }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build --config Release --parallel
+      - name: Mac paketini hazirla
+        if: runner.os == 'macOS'
+        run: |
+          P=build/Gelgit_artefacts/Release/VST3/Gelgit.vst3
+          codesign --force --deep -s - "$P"
+          ditto -c -k --keepParent "$P" Gelgit-Mac.zip
       - uses: actions/upload-artifact@v4
         with:
           name: Gelgit-${{ matrix.name }}
-          path: build/Gelgit_artefacts/Release/VST3/
+          path: ${{ runner.os == 'macOS' && 'Gelgit-Mac.zip' || 'build/Gelgit_artefacts/Release/VST3/' }}
